@@ -37,6 +37,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -110,7 +118,7 @@ class MainActivity : ComponentActivity() {
         modifier: Modifier = Modifier
     ) {
         LazyColumn(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
             // padding externe : l'écran place le contenu par rapport aux bords
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -347,6 +355,9 @@ class MainActivity : ComponentActivity() {
         onClick: () -> Unit,
         modifier: Modifier = Modifier
     ) {
+        var isExpanded by rememberSaveable() {
+            mutableStateOf(false)
+        }
         Card(
             modifier = modifier
                 .fillMaxWidth()
@@ -371,8 +382,19 @@ class MainActivity : ComponentActivity() {
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = project.description,
-                        style = MaterialTheme.typography.bodyMedium
+                        text = if (isExpanded) {
+                            project.description
+                        } else {
+                            project.description.take(40) + "..."
+                        }
+                    )
+
+                    Text(
+                        text = if (isExpanded) "Voir moins" else "Voir plus",
+                        modifier = Modifier.clickable {
+                            isExpanded = !isExpanded
+                        },
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
                 Column(
@@ -488,6 +510,7 @@ class MainActivity : ComponentActivity() {
 
 // PREVIEWS ------------------
 
+    // Default preview
     // Preview 1 : recherche vide, tous les projets, aucun favori
     @Preview(showBackground = true, heightDp = 1500)
     @Composable
@@ -506,7 +529,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // Preview 2 : recherche active, filtre favoris activé, plusieurs favoris (thème sombre)
+    // Preview 2 : recherche active, filtre favoris activé, plusieurs favoris + thème sombre
     @Preview(showBackground = true, heightDp = 1000)
     @Composable
     fun ProfileScreenFavoritesPreview() {
@@ -658,15 +681,15 @@ data class ProjectUi(
 // 5 projets fictifs
 fun sampleProjects(): List<ProjectUi> {
     return listOf(
-        ProjectUi(1, "Portfolio", "Site personnel présentant mon parcours", "Angular"),
+        ProjectUi(1, "Portfolio", "Site personnel présentant mon parcours, mes expériences et mes passions", "Angular"),
         ProjectUi(
             2,
             "Product Explorer",
-            "Catalogue de produits avec recherche",
+            "Catalogue de produits avec recherche centré sur l'expérience utilisateur",
             "Kotlin / Compose"
         ),
-        ProjectUi(3, "Gestionnaire de tâches", "API pour organiser des tâches", "Symfony"),
-        ProjectUi(4, "Mini boutique", "Boutique en ligne avec panier", "ReactJS"),
-        ProjectUi(5, "Bot Discord", "Bot qui répond à des commandes", "JavaScript")
+        ProjectUi(3, "Gestionnaire de tâches", "API pour organiser des tâches complexes sur un dashboard", "Symfony"),
+        ProjectUi(4, "Mini boutique", "Boutique en ligne avec panier et système de paiement en ligne", "ReactJS"),
+        ProjectUi(5, "Bot Discord", "Bot qui répond à des commandes simples de gestion de serveur", "JavaScript")
     )
 }

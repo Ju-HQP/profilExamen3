@@ -1,6 +1,6 @@
 # Projet : Profil Examen 2
 
-Titre : profilExamen2
+Titre : profilExamen3
 
 # Description
 
@@ -11,40 +11,49 @@ On peut alors lire les informations du profil, à savoir :
 - sa decription (description)
 - ses compétences (skills)
 - sa diponibilité (availability)
-On peut cliquer sur la dispo du profil pour (plus tard) obtenir le mail et le numéro de téléphone.
 
-# Notions Composes utilisées
-- composables
-- paramètres
-- modifiers
-- padding externe / interne
-- callbacks
-- previews
-- accessibilité de base
+- sa liste de projets (projects)
+On peut cliquer sur bouton du CV pour (plus tard) télécharger le CV.
 
-# Liste des composants Compose utilisés
+# Principaux états de l'appli
+- recherche vide -> liste des projets complète
+- filtrage par projets favoris uniquement
+- recherche textuelle par nom ou techno -> affichage des projets filtrés
+- recherche inconnue (ex: "sssdsdfqdf") -> liste de projet vide affichée
 
-- Column
-- Row
-- LazyColumn
-- Box
-- Surface
-- Spacer
-- Icon
-- Image
-- Card
-- Text
-- Button
-- OutlineTextField
+# État local
 
-# Layouts utilisés
+J'utilise remeberSaveable pour afficher la description complète d'un projet, avec un petit bouton Voir plus.
+On a une variable isExpanded à true ou false.
 
-Row	
-Column
-Spacer
-Surface
-LazyColumn
-Box
+# State Hoisting
+
+ProfileScreen() peut être considéré comme stateless car il ne possède ni ne modifie directement son propre état. Toutes les données et méthodes lui sont envoyées en params
+
+Le composant est donc réutilisable
+
+# ViewModel
+
+Mon viewmodel s'appelle 'ProfileUiViewModel'.
+Il permet de :
+- gérer la recherche de projets par titre ou technos
+- gérer le filtrage par favoris
+- ajouter/retirer des projets favoris
+
+Il modifie l'état avec MutableStateFlow et transmet les données à l'écran avec Stateflow
+
+# Organisation du code
+
+- ProfileUiViewModel : Gère la logique de l'application, notamment la recherche, le filtre des favoris et l'ajout ou la suppression des favoris.
+
+- ProfileUiState : Regroupe les différents états de l'interface : liste des projets, recherche, filtre des favoris et identifiants des projets favoris.
+
+- ProfileContainer : Fait le lien entre le ViewModel et l'interface. Il récupère les données du ViewModel et les transmet à ProfileScreen.
+
+- ProfileScreen : Gère l'affichage principal de l'application : profil, compétences, recherche, filtre et liste des projets. Il ne gère pas directement les états.
+
+- ProjectCard : Affiche les informations d'un projet (titre, description et technologie) ainsi que son étoile permettant de l'ajouter ou de le retirer des favoris..
+
 
 # Explications (Exam2)
 
