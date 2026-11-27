@@ -56,7 +56,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ProfilExamenTheme() {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Scaffold(modifier = Modifier.fillMaxSize(),
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) { innerPadding ->
                     ProfileContainer(
                         projects = sampleProjects(),
                         onProjectClick = {
@@ -238,9 +240,9 @@ fun ProfileCard(
     availability: String,
     onAvailabilityClick: () -> Unit, // vide pour l'instant
     graduate: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    Surface(modifier = modifier) {
+    Surface(modifier = modifier ) {
         Column(
             // padding interne
             modifier = Modifier.padding(16.dp)
