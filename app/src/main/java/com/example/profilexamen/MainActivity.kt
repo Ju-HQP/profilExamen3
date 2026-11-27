@@ -35,9 +35,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -49,6 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.profilexamen.ui.theme.ProfilExamenTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,15 +79,17 @@ class MainActivity : ComponentActivity() {
     fun ProfileContainer(
         modifier: Modifier = Modifier,
         onProjectClick: (ProjectUi) -> Unit,
-        viewModel: ProductCatalogViewModel = viewModel(),
+        viewModel: ProfileUiViewModel = viewModel(),
     ) {
+        val uiState by viewModel.uiState.collectAsState()
         ProfileScreen(
-            projects = viewModel.filteredProjects,
-            searchQuery = viewModel.searchQuery,
+            // le fitrage se fait dans le stateflow
+            projects = uiState.projects,
+            searchQuery = uiState.searchQuery,
             onSearchQueryChange = viewModel::onSearchQueryChange,
-            showOnlyFavorites = viewModel.showOnlyFavorites,
+            showOnlyFavorites = uiState.showOnlyFavorites,
             onToggleFavoriteFilter = viewModel::onToggleFavoriteFilter,
-            favoriteProjectIds = viewModel.favoriteProjectIds,
+            favoriteProjectIds = uiState.favoriteProjectIds,
             onFavoriteClick = viewModel::onFavoriteClick,
             onProjectClick = onProjectClick,
             modifier = modifier
@@ -569,24 +574,19 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-class ProductCatalogViewModel : ViewModel() {
+class ProfileUiViewModel : ViewModel() {
     private val allProjects: List<ProjectUi> = sampleProjects()
 
-    // texte saisi dans la barre de recherche
-    var searchQuery by mutableStateOf("")
-        private set
-
-    // true = on n'affiche que les projets favoris
-    var showOnlyFavorites by mutableStateOf(false)
-        private set
-
-    // identifiants des projets marqués comme favoris
-    var favoriteProjectIds by mutableStateOf(listOf<Int>())
-        private set
+    private val _uiState = MutableStateFlow(
+        ProfileUiState(
+            projects = allProjects,
+        )
+    )
+    val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
     // liste filtrée : recherche (titre ou techno) + filtre favoris
-    val filteredProjects: List<ProjectUi>
-        get() = allProjects.filter { project ->
+    private fun filterProjects(searchQuery: String, showOnlyFavorites: Boolean, favoriteProjectIds: List<Int>): List<ProjectUi> {
+        return allProjects.filter { project ->
             val matchesSearch =
                 project.title.contains(searchQuery, ignoreCase = true) ||
                         project.techno.contains(searchQuery, ignoreCase = true)
@@ -594,26 +594,59 @@ class ProductCatalogViewModel : ViewModel() {
                 !showOnlyFavorites || favoriteProjectIds.contains(project.id)
             matchesSearch && matchesFavorite
         }
+    }
 
     fun onSearchQueryChange(newValue: String) {
-        searchQuery = newValue
+        _uiState.update { currentState ->
+            currentState.copy(
+                searchQuery = newValue,
+                projects = filterProjects(
+                    searchQuery = newValue,
+                    showOnlyFavorites = currentState.showOnlyFavorites,
+                    favoriteProjectIds = currentState.favoriteProjectIds
+                )
+            )
+        }
     }
 
     fun onToggleFavoriteFilter() {
-        showOnlyFavorites = !showOnlyFavorites
+        _uiState.update { currentState ->
+            val newShowOnlyFavorites = !currentState.showOnlyFavorites
+            currentState.copy(
+                showOnlyFavorites = newShowOnlyFavorites,
+                projects = filterProjects(
+                    searchQuery = currentState.searchQuery,
+                    showOnlyFavorites = newShowOnlyFavorites,
+                    favoriteProjectIds = currentState.favoriteProjectIds,
+                )
+            )
+        }
     }
-
-    // ajoute le projet aux favoris s'il n'y est pas, le retire sinon
+// ajout projet en favori
     fun onFavoriteClick(projectId: Int) {
-        favoriteProjectIds = if (favoriteProjectIds.contains(projectId)) {
-            favoriteProjectIds - projectId
-        } else {
-            favoriteProjectIds + projectId
+        _uiState.update { currentState ->
+            val newFavoriteIds =
+                if (currentState.favoriteProjectIds.contains(projectId)) {
+                    currentState.favoriteProjectIds - projectId
+                } else {
+                    currentState.favoriteProjectIds + projectId
+                }
+            currentState.copy(
+                favoriteProjectIds = newFavoriteIds
+            )
         }
     }
 }
-// datas ---------
 
+
+// datas ---------
+// ce que l'écran affiche
+data class ProfileUiState(
+    val projects: List<ProjectUi> = emptyList(),
+    val searchQuery: String = "",
+    val showOnlyFavorites: Boolean = false,
+    val favoriteProjectIds: List<Int> = emptyList()
+)
 // project schema
 data class ProjectUi(
     val id: Int,
